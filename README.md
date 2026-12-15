@@ -53,6 +53,7 @@ The original AppleBridge prototype uses:
 
 
 Connection Architecture
+```text
 
 +-------------------------+
 |        APPLE IIe        |
@@ -90,6 +91,7 @@ Connection Architecture
 |   System Administration |
 +-------------------------+
 
+```
 The Apple IIe acts as the keyboard and display.
 
 The Raspberry Pi executes Linux commands and handles serial communication.
