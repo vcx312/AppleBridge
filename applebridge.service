@@ -1,0 +1,16 @@
+[Unit]
+Description=Apple IIe Wireless Serial Terminal
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=YOUR_USERNAME
+SupplementaryGroups=dialout
+WorkingDirectory=/home/YOUR_USERNAME
+ExecStart=/usr/bin/python3 /home/YOUR_USERNAME/applebridge.py
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target
