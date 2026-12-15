@@ -51,44 +51,44 @@ The original AppleBridge prototype uses:
     ASCII Express Professional 4.20
     A modern Ubuntu Linux server
 
+
 Connection Architecture
 
-  +-------------------------+
-  |        APPLE IIe        |
-  |                         |
-  |   ASCII Express 4.20    |
-  |                         |
-  +------------+------------+
-               |
-               | Super Serial Card
-               | RS-232
-               |
-  +------------v------------+
-  |   USB-to-RS232 Adapter  |
-  |      PL2303 Chipset     |
-  +------------+------------+
-               |
-               | USB
-               |
-  +------------v------------+
-  |    RASPBERRY PI ZERO W  |
-  |                         |
-  |      AppleBridge.py     |
-  |             |           |
-  |      Linux PTY          |
-  |             |           |
-  |          Bash           |
-  +------------+------------+
-               |
-               | Wi-Fi / SSH
-               |
-  +------------v------------+
-  |      UBUNTU LINUX       |
-  |                         |
-  |   Modern Applications   |
-  |   Terminal Games        |
-  |   System Administration |
-  +-------------------------+
++-------------------------+
+|        APPLE IIe        |
+|                         |
+|   ASCII Express 4.20    |
++------------+------------+
+             |
+             | Super Serial Card
+             | RS-232
+             |
++------------v------------+
+|   USB-to-RS232 Adapter  |
+|      PL2303 Chipset     |
++------------+------------+
+             |
+             | USB
+             |
++------------v------------+
+|   RASPBERRY PI ZERO W   |
+|                         |
+|     applebridge.py      |
+|           |             |
+|       Linux PTY         |
+|           |             |
+|          Bash           |
++------------+------------+
+             |
+             | Wi-Fi / SSH
+             |
++------------v------------+
+|      UBUNTU LINUX       |
+|                         |
+|   Modern Applications   |
+|   Terminal Games        |
+|   System Administration |
++-------------------------+
 
 The Apple IIe acts as the keyboard and display.
 
