@@ -487,3 +487,74 @@ APPLE-IIE> _
 
 AppleBridge Created by https://github.com/vcx312
 Built for the love of retrocomputing.
+
+<!-- APPLEBRIDGE-ADTPRO-START -->
+## ADTPro-Wide disk-image transfers (hardware verified)
+
+AppleBridge now has a native Python ADTPro-Wide server mode alongside its original Apple IIe-to-Linux serial terminal mode. It runs on a Raspberry Pi Zero W without requiring Java or the official ADTPro server.
+
+**Verified on physical hardware:** An Apple IIe running the ADTPro 2.1.0 serial client successfully received and wrote both the ProTERM boot and program disk images to 5.25-inch floppies. Both resulting floppies were tested and worked. This verifies **host-to-Apple disk-image downloads and floppy writing**; reading disks back to the Pi, other image formats, and broader hardware compatibility have not been established.
+
+### Hardware used for verification
+
+- Apple IIe with Super Serial Card in slot 2
+- Raspberry Pi Zero W running Python 3 and PySerial
+- PL2303 USB-to-RS-232 adapter at `/dev/ttyUSB0`
+- ADTPro 2.1.0 client on the Apple IIe
+- 19200 baud for ADTPro transfers
+- 140 KB `.DSK` images (143,360 bytes, 280 blocks)
+
+### Modes
+
+| Mode | Purpose |
+| --- | --- |
+| `terminal` | Original Linux PTY/Bash terminal bridge; retain your known-working serial settings. |
+| `adtpro` | Python ADTPro-compatible disk-image server, including hardware-tested ADTPro-Wide download support. |
+| `relay` | Optional raw serial-over-TCP forwarding to another host. |
+
+`applebridge.py` remains the main entry point. The terminal, ADTPro, and Wide protocol code live in separate Python modules. Only one process may own `/dev/ttyUSB0` at a time.
+
+### Write a floppy with ADTPro-Wide
+
+1. Put a supported 140 KB `.DSK` image in `~/adtpro-disks/` on the Pi. Use a short filename, for example `PROTERM.DSK`.
+2. Connect to the Pi over SSH **from another computer**, not through the Apple IIe serial terminal.
+3. Temporarily stop the production terminal service:
+
+   ```bash
+   sudo systemctl stop applebridge.service
+   ```
+
+4. In the AppleBridge development/application directory, launch:
+
+   ```bash
+   python3 applebridge.py \
+     --mode adtpro \
+     --experimental-wide-get \
+     --port /dev/ttyUSB0 \
+     --baud 19200 \
+     --disks ~/adtpro-disks \
+     --log-level INFO
+   ```
+
+   The `--experimental-wide-get` flag is the option used in the hardware-tested build. Keep it until the launcher and safeguards are deliberately revised.
+
+5. On the Apple IIe, boot the **ADTPro 2.1.0 serial client**, select **R (Receive)**, and enter the image filename exactly.
+6. Choose the correct destination slot/drive (typically **slot 6, drive 1**) and insert a **blank or expendable floppy**. ADTPro writes the image to the selected disk; existing contents will be overwritten. Use **F (Format)** in ADTPro first if the floppy needs formatting. Formatting alone does not make it bootable.
+7. Wait for the client to report completion. A server-side final block ACK is encouraging but not, by itself, proof of a bootable disk. Verify the resulting floppy on the Apple IIe.
+8. Stop the ADTPro server with Ctrl+C, then restore terminal mode:
+
+   ```bash
+   sudo systemctl start applebridge.service
+   systemctl is-active applebridge.service
+   ```
+
+### Protocol and limitations
+
+The ADTPro-Wide implementation handles framed requests, file-size lookup, disk-data transfer, delta/RLE compression, CRC-16 validation, block numbering, and ACK/NAK retries. The transfer implementation was developed against ADTPro 2.1.0 source and validated with actual Apple IIe floppy-writing tests.
+
+- **Verified:** `.DSK` download from Pi to Apple IIe and writing tested 5.25-inch floppies.
+- **Not yet verified:** uploading physical floppies from the Apple IIe to the Pi, all ADTPro operations, all image formats, or other serial cards.
+- **Safety:** Preserve a known-working terminal build and avoid using valuable floppies for experimental transfers.
+
+ADTPro is a separate open-source project. See the [ADTPro project](https://github.com/ADTPro/adtpro) for its client software and protocol documentation.
+<!-- APPLEBRIDGE-ADTPRO-END -->
