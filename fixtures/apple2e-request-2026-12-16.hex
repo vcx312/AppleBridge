@@ -1,0 +1,4 @@
+# Actual Apple IIe serial capture provided by Eric; boundaries are display chunks
+15 00 00 15
+c1 0f 00 c4 0a c1 d0 d0 cc c5 d4 c5 d2 cd ae c4 d3 cb 00 00 b4
+c1 03 00 cb 09 15 00 00 15
