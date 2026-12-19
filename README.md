@@ -167,3 +167,30 @@ The consolidated project passed **69 tests** during integration on the developme
 AppleBridge began as a serial-to-Linux terminal bridge for an Apple IIe, later gaining ADTPro-Wide image serving and paced Smart Display profiles. The project retains experimental protocol and display options so they can be improved without overstating hardware compatibility.
 
 **Visuals:** None generated for this README.
+
+## License
+
+AppleBridge is distributed under the GNU General Public License,
+version 2 or (at your option) any later version.
+
+See [LICENSE](LICENSE) for the complete license terms.
+
+## Acknowledgments
+
+AppleBridge's ADTPro-Wide implementation was developed through
+reverse engineering and close study of the publicly available
+ADTPro Java server implementation and communication protocol.
+
+Special thanks to **David Schmidt and the ADTPro contributors**
+for their work developing and maintaining Apple Disk Transfer ProDOS.
+
+ADTPro is licensed under the GNU General Public License.
+
+Original project: https://github.com/ADTPro/adtpro
+
+AppleBridge is an independent project and is not officially
+affiliated with or endorsed by the ADTPro development team.
+
+Copyright and license notices belonging to original ADTPro
+contributors remain applicable to any portions of their code
+incorporated or adapted in AppleBridge.
