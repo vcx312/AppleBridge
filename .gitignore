@@ -10,3 +10,11 @@ venv/
 *.zip
 *.key
 *.pem
+
+# Local README backups
+README.backup.md
+README.before-diagram-fix.md
+
+# Local README backups
+README.backup.md
+README.before-diagram-fix.md

@@ -1,489 +1,169 @@
-     _______________________________________
-    |                                       |
-    |  APPLEBRIDGE v0.1                     |
-    |  -----------------------------------  |
-    |                                       |
-    |  APPLE IIe  <------->  LINUX          |
-    |                                       |
-    |  6502 MEETS THE 21ST CENTURY         |
-    |                                       |
-    |  ] RUN THE FUTURE                     |
-    |                                       |
-    |_______________________________________|
+# AppleBridge
 
-       1980s HARDWARE. MODERN SOFTWARE.
-            ONE VERY STUBBORN CABLE.
+**AppleBridge connects a real Apple IIe to a Linux shell and disk-image library over a serial connection.** Originally built around a Raspberry Pi Zero W, it can run on a suitable Linux host with Python 3, a supported serial interface, and access to the Apple II serial cable. The Pi is not required.
 
-Turning a 40-year-old computer into a modern Linux terminal.
+The project combines an interactive serial bridge, a paced Smart Display terminal, and an experimental ADTPro 2.1.0 Wide-compatible disk-image server under one SSH-friendly text menu.
 
-AppleBridge is an experimental Python-based serial-to-Linux terminal gateway that allows vintage computers, including the Apple IIe, to interact with modern Linux systems.
+## Features and status
 
-It uses an RS-232 connection, a Raspberry Pi, and a little Python magic to bridge two very different generations of computing.
+| Mode | Purpose | Configuration | Status |
+| --- | --- | --- | --- |
+| **Bridge Mode** | Interactive Linux shell on the Apple IIe through a serial terminal program | 1200 baud, 8N1, 80 columns; 18 ms output pacing | Tested on a physical Apple IIe |
+| **Smart Display** | Alternative terminal with selectable pacing and display filtering | Safe 1200; Adaptive 1200; experimental 2400/4800; experimental mono | Terminal operation tested; higher speeds and native mono effects not verified |
+| **ADTPro-Wide** | Serve `.DSK` images to an ADTPro client on the Apple IIe for writing to floppy | 19200 baud, 8N1; matching client settings required | Physical floppy downloads/writes tested; not all protocol directions or error cases verified |
+| **Unified TUI** | Choose modes, inspect images, and manage the optional `applebridge.service` | Run over SSH or a local Linux terminal | Tested with the above modes |
 
-And yes, you can play Zork on it.
-🚀 The Project
+ADTPro-Wide uses `--experimental-wide-get`. **Use a disposable floppy for new transfer tests.** Successful image downloads and writes do not establish that uploads from the Apple II are supported or verified.
 
-What happens when you connect an Apple IIe to a Raspberry Pi Zero W and try to use it as a modern Linux terminal?
+## Hardware and software
 
-Apparently, you spend several hours troubleshooting serial communication, learning about character encoding, and accidentally developing your own application.
+- Apple IIe with a working serial interface, such as a **Super Serial Card**, and appropriate serial cable/adapter. The original tested setup used an SSC in slot 2 and a PL2303 USB-to-RS-232 adapter.
+- A terminal application on the Apple IIe for Bridge/Smart Display (the tested setup uses **ASCII Express Professional 4.20**). ADTPro-Wide instead requires an **ADTPro client disk** booted on the Apple IIe.
+- A **Linux** host with Python 3, `pip`, and a usable serial device. A Raspberry Pi Zero W is one tested example, not a requirement.
+- The Python package **pyserial** (`pyserial>=3.5,<4`).
+- SSH access is convenient for operating the TUI remotely, but not essential if the Linux host has a local terminal.
 
-AppleBridge started as a simple experiment:
+This repository currently uses Linux-specific PTY, terminal, device-path, and optional systemd functionality. **Windows and macOS are not claimed as supported hosts.**
 
-Could an Apple IIe become a usable terminal for a modern Ubuntu Linux server?
+## Installation (Linux)
 
-The answer turned out to be yes.
+### 1. Connect the hardware
 
-The solution involved writing a Python application that translates serial input, creates a Linux pseudo-terminal, launches Bash, and sends output back to the Apple IIe.
+Connect the Apple IIe serial port to the Linux host's serial adapter using the appropriate RS-232 cabling. Do not assume every USB serial cable is wired as a null modem. Confirm the card's slot and communication settings on the Apple IIe.
 
-The result is a functioning interactive Linux terminal running through vintage Apple hardware.
+### 2. Clone and install Python dependencies
 
-No modifications to the Apple IIe itself are required.
-🖥️ The Hardware
+Run on the **Linux host**:
 
-The original AppleBridge prototype uses:
-
-    Apple IIe
-    Apple Super Serial Card in slot 2
-    Sabrent PL2303 USB-to-RS232 adapter
-    Raspberry Pi Zero W
-    Raspberry Pi OS Lite
-    Apple ColorSync display
-    ASCII Express Professional 4.20
-    A modern Ubuntu Linux server
-
-
-Connection Architecture
-```text
-
-+-------------------------+
-|        APPLE IIe        |
-|                         |
-|   ASCII Express 4.20    |
-+------------+------------+
-             |
-             | Super Serial Card
-             | RS-232
-             |
-+------------v------------+
-|   USB-to-RS232 Adapter  |
-|      PL2303 Chipset     |
-+------------+------------+
-             |
-             | USB
-             |
-+------------v------------+
-|   RASPBERRY PI ZERO W   |
-|                         |
-|     applebridge.py      |
-|           |             |
-|       Linux PTY         |
-|           |             |
-|          Bash           |
-+------------+------------+
-             |
-             | Wi-Fi / SSH
-             |
-+------------v------------+
-|      UBUNTU LINUX       |
-|                         |
-|   Modern Applications   |
-|   Terminal Games        |
-|   System Administration |
-+-------------------------+
-
-```
-The Apple IIe acts as the keyboard and display.
-
-The Raspberry Pi executes Linux commands and handles serial communication.
-
-The Ubuntu server can be accessed through SSH from the Pi's shell.
-⚙️ How AppleBridge Works
-
-AppleBridge is not technically a terminal emulator.
-
-It is a serial-to-POSIX pseudo-terminal gateway.
-
-The terminal emulation itself is handled by software running on the vintage computer, such as ASCII Express.
-
-AppleBridge provides the missing connection between that software and a modern Linux environment.
-1. Serial Communication
-
-AppleBridge uses PySerial to communicate with a USB-to-RS232 adapter.
-
-The prototype was developed using:
-
-    Serial device: /dev/ttyUSB0
-    Baud rate: 1200
-    Data bits: 8
-    Parity: None
-    Stop bits: 1
-
-Higher baud rates are planned for testing.
-2. The Apple IIe Character Encoding Surprise
-
-One of the most interesting discoveries during development involved how the Apple IIe represented characters.
-
-During debugging, we captured serial data from the Apple IIe and noticed something unusual.
-
-Instead of receiving ordinary ASCII characters, Linux was receiving bytes with the eighth bit set.
-
-For example:
-Character	Observed Apple byte	Standard ASCII
-A	0xC1	0x41
-a	0xE1	0x61
-Return	0x8D	0x0D
-?	0xBF	0x3F
-
-This is related to the Apple II's historical character representation.
-
-Classic Apple II software commonly uses the high bit as part of its character and display conventions.
-
-Modern Linux terminal software generally expects ordinary ASCII-compatible input instead.
-
-The important distinction is that this behavior was observed in our particular Apple IIe serial configuration. It should not be assumed that every Apple II terminal program always transmits high-bit-set characters.
-3. Translating Apple II Characters
-
-AppleBridge normalizes incoming characters using:
-
-cleaned = bytes(b & 0x7F for b in data)
-
-The operation:
-
-b & 0x7F
-
-clears the eighth bit.
-
-For example:
-
-Apple sends:  0xC1
-Linux gets:   0x41
-Character:    A
-
-Carriage returns are also translated into newlines for the Linux pseudo-terminal.
-
-This was a critical part of getting keyboard input working reliably.
-4. Creating a Linux Terminal
-
-AppleBridge uses Python's pty module to create a pseudo-terminal.
-
-master, slave = pty.openpty()
-
-A pseudo-terminal provides the interface that interactive Unix programs expect.
-
-AppleBridge launches Bash with its input and output connected to the PTY.
-
-When a command is entered on the Apple IIe:
-
-    The Super Serial Card transmits the characters.
-    AppleBridge receives them through PySerial.
-    The input is normalized.
-    The characters are forwarded to the PTY.
-    Bash executes the command.
-    Output is returned through the PTY.
-    AppleBridge transmits the output over RS-232.
-    ASCII Express displays it on the Apple IIe.
-
-The Apple IIe is not executing Linux programs locally.
-
-It is functioning as a terminal connected to a modern Linux environment.
-
-5. Output Pacing
-
-Another discovery was that the Apple IIe could occasionally lose characters during serial output.
-
-This was particularly noticeable at the beginnings of lines.
-
-AppleBridge includes configurable output pacing to help accommodate vintage terminal hardware and software.
-
-The current implementation supports a delay between transmitted characters.
-
-We have also experimented with pauses before output batches.
-
-The exact cause of all observed character loss has not yet been conclusively established.
-
-Possible contributors include:
-
-    Serial receive buffering
-    Terminal software processing speed
-    Carriage-return and line-feed handling
-    Flow control
-    Screen rendering behavior
-
-Improving this is one of the project's main development goals.
-🎮 What Can It Run?
-
-Anything suitable for the terminal's capabilities and available Linux resources.
-
-Successfully demonstrated functionality includes:
-
-    Interactive Bash commands
-    Linux system information
-    SSH connections
-    Classic text adventures
-    Zork I using Frotz
-
-For example:
-
-whoami
-hostname
-uname -a
-
-And, with a compatible Zork story file:
-
-dfrotz zork1.dat
-
-Text adventures are particularly well suited to this setup.
-
-More advanced full-screen applications require compatible terminal emulation and control-sequence handling.
-🛠️ Installation
-Requirements
-
-    Linux system
-    Python 3
-    PySerial
-    RS-232 interface
-    Compatible vintage terminal or computer
-    Terminal software on the vintage computer
-
-On Debian or Raspberry Pi OS:
-
-sudo apt update
-sudo apt install python3-serial
-
-Run AppleBridge
-
-Clone the repository:
-
+```bash
 git clone https://github.com/vcx312/AppleBridge.git
 cd AppleBridge
+python3 -m venv .venv
+source .venv/bin/activate
+python3 -m pip install -r requirements.txt
+```
 
-Review the serial port, baud rate, and terminal settings in applebridge.py.
+The virtual environment keeps dependencies separate from the system Python. Activate it again in future terminal sessions before running the menu. The menu launches its child programs using the same Python interpreter.
 
-Then run:
+### 3. Identify your serial port
 
-python3 applebridge.py
+On the **Linux host**:
 
-The Linux user running AppleBridge must have permission to access the serial device.
+```bash
+ls -l /dev/serial/by-id/ 2>/dev/null
+ls -l /dev/ttyUSB* /dev/ttyACM* 2>/dev/null
+```
 
-On many Debian-based systems, serial devices are accessible to members of the dialout group.
+The default is `/dev/ttyUSB0`. Prefer a stable `/dev/serial/by-id/...` path when available. Your Linux account must have permission to open the serial device (often via the `dialout` group); group changes may require signing out and back in.
 
-The repository also includes a systemd service example for automatic startup.
+To select a different port for the TUI:
 
-Note: The example service must be adjusted for the installation username and paths before use.
-🔐 Security
+```bash
+export APPLEBRIDGE_PORT=/dev/ttyUSB0
+```
 
-AppleBridge currently launches an interactive Bash shell directly.
+Replace the value with your actual port. Do not run two serial modes against the same port simultaneously.
 
-It does not provide a separate username/password login prompt.
+### 4. Prepare a disk-image directory (for ADTPro-Wide)
 
-The shell runs with the privileges of the Linux account executing AppleBridge.
+```bash
+mkdir -p ~/adtpro-disks
+```
 
-Anyone with access to the connected serial terminal may therefore be able to execute commands as that account.
+Put supported, valid `.DSK` disk images there. A standard 140 KB floppy image is **143,360 bytes**. Keep names simple, for example `DCOM.DSK`, with no trailing spaces. The TUI defaults to `~/adtpro-disks`; override it with:
 
-This prototype is intended for trusted, physically controlled environments.
+```bash
+export APPLEBRIDGE_DISKS="$HOME/adtpro-disks"
+```
 
-Do not expose an unauthenticated AppleBridge session to untrusted users.
+### 5. Start the unified menu
 
-Authentication and privilege separation are planned improvements.
-🧪 Development Roadmap
+From the cloned `AppleBridge` directory, with the virtual environment active:
 
-AppleBridge works, but there's plenty left to improve.
+```bash
+python3 applebridge-menu.py
+```
 
-The goal is to evolve it from a hardware-specific experiment into a configurable serial terminal gateway that other retrocomputing enthusiasts can use.
-Phase 1: Preserve the Working Prototype
+The menu is interactive and must run in a terminal (for example, an SSH session). Start with **Status and disk images** to confirm the serial port and image directory.
 
-Status: Functional
+## Using the modes
 
-    Preserve the original working Python implementation.
-    Publish the source code.
-    Document the tested hardware configuration.
-    Record known limitations.
-    Establish Git version control before further experimentation.
+### Bridge Mode
 
-The first release prioritizes preserving a working system over adding features.
-Phase 2: Fix Display Formatting
+1. On the Apple IIe, launch ASCII Express or another compatible serial terminal.
+2. Configure **1200 baud, 8 data bits, no parity, 1 stop bit (8N1), 80 columns**.
+3. In the Linux TUI, select **1) Bridge Mode** and confirm the launch.
+4. Use the Linux shell from the Apple IIe. Stop the mode with **Ctrl+C in the Linux/SSH console** to return to the menu.
 
-Priority: High
+This mode uses the `applebridge.py` terminal implementation, not the separate FastTerminal engine. The shell is on the Linux host; the Apple IIe is the serial terminal.
 
-    Investigate missing characters at the beginnings of lines.
-    Test carriage-return and line-feed translation.
-    Make newline behavior configurable.
-    Improve line wrapping.
-    Test both 40-column and 80-column operation.
-    Compare output using different Apple II terminal programs.
+### Smart Display Terminal
 
-The goal is reliable, readable output without unnecessary delays.
-Phase 3: Improve Serial Performance
+Select **3) Smart Display** in the unified menu, then choose:
 
-Priority: High
+| Profile | Intended behavior |
+| --- | --- |
+| 1. Safe | 1200 baud, 18 ms per-character pacing |
+| 2. Adaptive | 1200 baud, 12 ms pacing plus 60 ms after LF |
+| 3. Fast 2400 | Experimental 2400-baud profile |
+| 4. Fast 4800 | Experimental 4800-baud profile |
+| 5. Adaptive native mono | Adaptive profile with experimental monochrome control bytes |
 
-    Establish reliable performance at 1200 baud.
-    Test 2400 baud.
-    Test 4800 baud.
-    Experiment with 9600 baud where supported.
-    Benchmark effective character throughput.
-    Implement configurable character and batch delays.
-    Investigate XON/XOFF flow control.
-    Investigate hardware handshaking where wiring supports it.
+Set the Apple IIe terminal's baud rate to match the selected profile before launching. The mono profile attempts to map formatting to native control bytes, but **inverse-video effects have not been verified in ASCII Express**. Fastfetch text displaying correctly does not prove those effects work. Higher-speed profiles can drop characters on real hardware.
 
-Higher baud rates are only useful if the receiving terminal can keep up.
+Stop the active mode with **Ctrl+C in the Linux/SSH console**. The menu returns to the Smart Display profile selector.
 
-Reliability comes first.
-Phase 4: Better Terminal Emulation
+### ADTPro-Wide disk transfer
 
-Priority: High
+1. Copy a valid `.DSK` image into `~/adtpro-disks` (or your configured `APPLEBRIDGE_DISKS` directory).
+2. Boot the **ADTPro client disk** on the physical Apple IIe, not ASCII Express.
+3. Configure the ADTPro client's serial interface and baud rate to match the host: **19200 baud** by default. Select the correct serial card/slot.
+4. In the Linux TUI, select **2) ADTPro-Wide**, then confirm launch.
+5. From the Apple IIe ADTPro client, request the directory/image and write it to a **scratch floppy**. Verify the result by booting or reading the floppy.
+6. End the host session with **Ctrl+C** in the Linux/SSH console.
 
-    Evaluate VT52 support.
-    Evaluate VT100 compatibility.
-    Test VT220 terminal emulation.
-    Investigate Modem.MGR on the Apple IIe.
-    Test full-screen Linux applications.
-    Improve cursor positioning and screen redraw behavior.
-    Explore terminal capability profiles.
+The menu launches the equivalent of:
 
-The long-term goal is to support more sophisticated terminal applications without corrupting the display.
-Phase 5: Configuration Profiles
+```bash
+python3 applebridge.py --mode adtpro --experimental-wide-get \
+  --port /dev/ttyUSB0 --baud 19200 \
+  --disks "$HOME/adtpro-disks" --log-level INFO
+```
 
-Priority: Medium
+Change the port if yours differs. `SIZE missing/invalid` means the server could not locate or accept the requested image; check exact filename, directory, and image size. An `invalid filename characters` protocol error may also indicate malformed serial input or loss of framing, not just a bad filename.
 
-Move hardcoded settings into a configuration file.
+## Optional background service
 
-Planned settings include:
+The repository includes an **example** `applebridge.service`, but the TUI does **not** require systemd. Its service-management choices assume a Linux system with `systemctl`, `sudo`, and a service named `applebridge.service` already installed.
 
-[serial]
-port = /dev/ttyUSB0
-baudrate = 1200
-character_delay = 0.005
+The checked-in service file contains `YOUR_USERNAME` placeholders and a home-directory script path. **Do not install it unchanged.** If you choose to configure it, update `User`, `WorkingDirectory`, and `ExecStart` to your real account, repository path, and Python interpreter. Keep in mind that the service and interactive modes cannot own the same serial port simultaneously.
 
-[terminal]
-columns = 80
-rows = 24
-term = dumb
-strip_high_bit = true
-newline_mode = native
+When launching a mode, the TUI stops an active `applebridge.service` and attempts to restore it afterward. If it was inactive beforehand, the menu leaves it inactive. Check service state after an interrupted session.
 
-Potential profiles:
+## Troubleshooting
 
-    Apple IIe with Super Serial Card
-    Apple IIe with ASCII Express
-    Apple IIe with Modem.MGR
-    Generic VT100 terminal
-    Other vintage computers with RS-232 interfaces
+| Symptom | Check |
+| --- | --- |
+| Serial port missing or permission denied | Confirm `APPLEBRIDGE_PORT`, USB connection, `/dev/serial/by-id/`, and user serial-device permissions. |
+| Serial port busy | Stop the other program or service using the same device. |
+| ADTPro client times out | Confirm **both sides** use the same baud rate and 8N1, then restart the client if a prior session ended mid-transfer. |
+| Image not listed / `SIZE missing/invalid` | Check `APPLEBRIDGE_DISKS`, exact filename (including trailing spaces), `.DSK` extension, and file size. |
+| Fastfetch layout or ANSI effects look wrong | Verify 80-column mode; use a conservative Smart Display profile. ANSI cursor positioning and native monochrome effects may not be supported by the Apple IIe terminal software. |
+| High-speed output loses characters | Return to 1200 baud and Safe or Adaptive timing. |
+| Service fails to start | Inspect `systemctl status applebridge.service` and `journalctl -u applebridge.service -n 25 --no-pager`. |
 
-These are planned capabilities, not currently implemented features.
-Phase 6: Reliability and Security
+## Tests and development
 
-Priority: Medium
+Run the automated tests from the repository root:
 
-    Handle serial disconnections gracefully.
-    Automatically reconnect supported adapters.
-    Improve PTY subprocess cleanup.
-    Add structured logging.
-    Add optional authentication.
-    Support a restricted shell account.
-    Improve systemd integration.
-    Add automated tests.
+```bash
+python3 -m unittest discover -s tests -q
+```
 
-Phase 7: Make It Easier to Install
+The consolidated project passed **69 tests** during integration on the development host. Automated protocol tests do not replace validation with real Apple IIe hardware. The `fixtures/` and `tests/reference/` files are required by some tests.
 
-Priority: Medium
+## Project notes
 
-    Provide a setup script.
-    Detect available serial devices.
-    Add configuration validation.
-    Provide example systemd and udev files.
-    Document common wiring configurations.
-    Publish troubleshooting instructions.
-    Add screenshots and demonstration videos.
+AppleBridge began as a serial-to-Linux terminal bridge for an Apple IIe, later gaining ADTPro-Wide image serving and paced Smart Display profiles. The project retains experimental protocol and display options so they can be improved without overstating hardware compatibility.
 
-The ultimate goal:
-
-Plug in a vintage computer, select a terminal profile, and get a Linux prompt.
-📚 Inspiration and Historical References
-
-AppleBridge was developed independently as a modern Python-based solution, but the project draws inspiration from earlier work connecting Apple II computers to Unix and Linux systems.
-The Dataswamp Apple IIe Serial Terminal Project
-
-One particularly useful historical reference is:
-
-Using an Apple IIe as a Serial Terminal with Gentoo Linux
-
-Written by Quag7 on July 4, 2007.
-
-The original guide was published on Dataswamp and later preserved by the Internet Archive.
-
-A potentially unsafe link has been removed
-
-The guide documents:
-
-    Apple IIe hardware
-    Super Serial Card configuration
-    Null-modem serial connections
-    ADTPro disk transfers
-    Modem.MGR terminal software
-    Linux serial login configuration
-    VT220 terminal emulation
-    Operation at 9600 baud
-
-The author specifically recommended Modem.MGR because of its VT220 support.
-
-That historical project demonstrated that an Apple IIe could function as a practical Linux serial terminal.
-
-AppleBridge explores a different approach using a Raspberry Pi, USB serial hardware, Python, and a Linux pseudo-terminal.
-Other Useful Projects
-ADTPro
-
-ADTPro
-
-A utility for transferring Apple II disk images and software over serial and other connections.
-Apple II Disk Server
-
-Apple II Disk Server
-
-Used during development to create Apple II floppy disks through audio-based transfers.
-Frotz
-
-A Z-machine interpreter used to run classic interactive fiction such as Zork.
-🐛 Known Limitations
-
-AppleBridge is currently experimental.
-
-Known limitations include:
-
-    Some characters may be lost during serial transmission.
-    Line wrapping and newline behavior need improvement.
-    Terminal control-sequence compatibility varies.
-    The serial device path is hardcoded.
-    No separate login authentication is provided.
-    Serial reconnection is not automatic.
-    Performance depends on baud rate and output pacing.
-    Configuration is tailored to the original test hardware.
-
-Contributions, testing, and suggestions are welcome.
-❤️ Why Build This?
-
-Because old computers are still computers.
-
-The Apple IIe might not be able to run modern Linux itself, but there's no reason it can't communicate with one.
-
-With a serial cable, a Raspberry Pi, and a little Python, hardware from the early 1980s can become a useful interface to modern computing.
-
-Sometimes the best way to appreciate new technology is to make it work with something very old.
-
-And sometimes that means debugging hexadecimal dumps of a 40-year-old computer at an unreasonable hour.
-
-Long live the blinking cursor.
-
-APPLE-IIE> whoami
-vcx312
-
-APPLE-IIE> hostname
-piserial
-
-APPLE-IIE> echo "THE FUTURE IS RETRO"
-THE FUTURE IS RETRO
-
-APPLE-IIE> _
-
-AppleBridge Created by https://github.com/vcx312
-Built for the love of retrocomputing.
+**Visuals:** None generated for this README.
